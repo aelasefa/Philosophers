@@ -1,111 +1,33 @@
+# Philosophers
 
-# 🧠 Philosophers - 42 Project
+A C concurrency simulation of the dining philosophers problem for the 1337 / 42 Network curriculum. Each philosopher is a POSIX thread, sharing forks represented by mutexes. The simulation illustrates resource contention, synchronization, timing and starvation.
 
-## 📌 Project Description
+## Build and run
 
-The **Dining Philosophers** problem is a classic concurrency exercise. The goal is to create a simulation where multiple philosophers sit at a table, alternating between **thinking**, **eating**, and **sleeping**, without causing deadlocks or starvation.
-
-This project uses **POSIX threads (pthreads)** and **mutexes** to handle synchronization.
-
----
-
-## 🧩 Program Arguments
-
-```bash
-./philo number_of_philosophers time_to_die time_to_eat time_to_sleep [number_of_times_each_philosopher_must_eat]
+```sh
+git clone https://github.com/aelasefa/Philosophers.git
+cd Philosophers
+make
+./philo/philo 5 800 200 200 3
 ```
 
-- `number_of_philosophers`: Number of philosophers (and forks)
-- `time_to_die`: Time (ms) a philosopher can live without eating
-- `time_to_eat`: Time (ms) a philosopher takes to eat
-- `time_to_sleep`: Time (ms) a philosopher takes to sleep
-- `number_of_times_each_philosopher_must_eat` (optional): End the simulation once all philosophers have eaten at least this many times
+The root Makefile delegates to the `philo/` directory; the binary is located at `philo/philo`.
 
----
-
-## 📁 File Structure
-
-- **main.c** — Parses arguments, initializes data, starts threads.
-- **init.c** — Initializes mutexes and philosopher structures.
-- **philo.c** — Thread routine: philosopher actions (think, eat, sleep).
-- **monitor.c** — Background thread that checks if a philosopher dies.
-- **utils.c** — Time and helper functions.
-- **philo.h** — All shared structures and function declarations.
-
----
-
-## 🔧 Key Structs
-
-### `t_input`
-
-Shared data between all philosophers:
-```c
-typedef struct s_input {
-    int nbr_philo;
-    int die_time;
-    int eat_time;
-    int sleep_time;
-    int count_eat;
-    int is_dead;
-    long long start_time;
-    pthread_mutex_t *forks;
-    pthread_mutex_t print_lock;
-    pthread_mutex_t death_lock;
-    struct s_philo *philos;
-} t_input;
+```text
+./philo/philo number_of_philosophers time_to_die time_to_eat time_to_sleep [meals]
 ```
 
-### `t_philo`
+Times are in milliseconds. With the optional meal target, the simulation ends when the configured target is reached by every philosopher or a philosopher dies. Without a target, stop it manually if it continues indefinitely. Try a one-philosopher scenario with `./philo/philo 1 200 100 100`.
 
-Individual philosopher data:
-```c
-typedef struct s_philo {
-    int id;
-    int meals_eaten;
-    long long last_meal_time;
-    pthread_t thread;
-    pthread_mutex_t *l_fork;
-    pthread_mutex_t *r_fork;
-    t_input *input;
-} t_philo;
-```
+## Design
 
----
+- `philo/philo.c`: initialization, philosopher and monitor threads, joins.
+- `philo/init.c`: shared state and mutex initialization.
+- `philo/philo_routine.c`, `actions.c`, `lock_forks.c`: lifecycle and resource acquisition/release.
+- `philo/monitor.c`: death and completion checks.
+- `philo/parse.c`, `philo_utils*.c`: arguments, timing, cleanup.
+- `philo/philo.h`: shared and per-philosopher structures.
 
-## 💡 Logic Summary
+Shared state includes meal counts, last-meal timestamps, fork mutexes and logging/termination locks. This implementation is intended to demonstrate concurrency concepts, not to claim prevention of starvation for arbitrary time constraints.
 
-1. Initialize input data and mutexes.
-2. Create a thread for each philosopher.
-3. Philosophers follow this routine:
-   - Think
-   - Take forks
-   - Eat
-   - Release forks
-   - Sleep
-4. A monitor thread checks for dead philosophers.
-5. Exit simulation on death or when all have eaten (optional case).
-
----
-
-## ✅ Bonus Tips
-
-- Use `gettimeofday` or `clock_gettime` for timing.
-- Use `usleep` to prevent busy waiting.
-- Protect shared data with mutexes (`is_dead`, `printf`, etc.)
-
----
-
-## 🧪 Example Usage
-
-```bash
-./philo 5 800 200 200
-```
-
-Simulates 5 philosophers with:
-- 800ms to live without eating
-- 200ms to eat
-- 200ms to sleep
-
----
-
-Happy threading! 🚀
+Use `make fclean` to clean up.
